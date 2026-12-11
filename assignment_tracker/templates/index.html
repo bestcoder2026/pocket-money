@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Assignment Tracker{% endblock %}
+
+{% block content %}
+
+<!-- ── Stats Banner ─────────────────────────────────────────── -->
+<section class="stats-banner">
+  <div class="stat-card stat-total">
+    <span class="stat-num">{{ stats.total }}</span>
+    <span class="stat-label">Total</span>
+  </div>
+  <div class="stat-card stat-pending">
+    <span class="stat-num">{{ stats.pending }}</span>
+    <span class="stat-label">Pending</span>
+  </div>
+  <div class="stat-card stat-overdue">
+    <span class="stat-num">{{ stats.overdue }}</span>
+    <span class="stat-label">Overdue</span>
+  </div>
+  <div class="stat-card stat-done">
+    <span class="stat-num">{{ stats.done }}</span>
+    <span class="stat-label">Completed</span>
+  </div>
+</section>
+
+<!-- ── Page Heading ─────────────────────────────────────────── -->
+<div class="page-header">
+  <h2>My Assignments</h2>
+  <a href="{{ url_for('add_form') }}" class="btn btn-primary">＋ Add Assignment</a>
+</div>
+
+<!-- ── Assignment Cards ─────────────────────────────────────── -->
+{% if assignments %}
+  <div class="card-grid">
+    {% for a in assignments %}
+
+      {# Determine status for styling and badge text #}
+      {% if a.is_done %}
+        {% set status = "done" %}
+        {% set badge  = "✅ Completed" %}
+      {% elif a.due_date < today %}
+        {% set status = "overdue" %}
+        {% set badge  = "🔴 Overdue" %}
+      {% elif a.due_date == today %}
+        {% set status = "today" %}
+        {% set badge  = "🟡 Due Today" %}
+      {% else %}
+        {% set status = "upcoming" %}
+        {% set badge  = "🟢 Upcoming" %}
+      {% endif %}
+
+      <div class="card card-{{ status }}">
+
+        <!-- Badge + Subject -->
+        <div class="card-top">
+          <span class="badge badge-{{ status }}">{{ badge }}</span>
+          <span class="subject-pill">{{ a.subject }}</span>
+        </div>
+
+        <!-- Title -->
+        <h3 class="card-title {% if a.is_done %}strikethrough{% endif %}">
+          {{ a.title }}
+        </h3>
+
+        <!-- Description -->
+        {% if a.description %}
+          <p class="card-desc">{{ a.description }}</p>
+        {% endif %}
+
+        <!-- Due Date -->
+        <p class="card-date">📅 Due: <strong>{{ a.due_date }}</strong></p>
+
+        <!-- Action Buttons -->
+        <div class="card-actions">
+
+          <!-- Mark done / undo -->
+          <form method="POST" action="{{ url_for('complete', id=a.id) }}">
+            {% if a.is_done %}
+              <button class="btn btn-undo" type="submit">↩ Undo</button>
+            {% else %}
+              <button class="btn btn-done" type="submit">✔ Mark Done</button>
+            {% endif %}
+          </form>
+
+          <!-- Edit -->
+          <a href="{{ url_for('edit_form', id=a.id) }}" class="btn btn-edit">✏ Edit</a>
+
+          <!-- Delete -->
+          <form method="POST" action="{{ url_for('delete', id=a.id) }}"
+                onsubmit="return confirm('Delete this assignment?');">
+            <button class="btn btn-delete" type="submit">🗑 Delete</button>
+          </form>
+
+        </div>
+      </div>
+
+    {% endfor %}
+  </div>
+
+{% else %}
+  <!-- Empty state -->
+  <div class="empty-state">
+    <p class="empty-icon">🎉</p>
+    <h3>No assignments yet!</h3>
+    <p>Click <strong>+ Add Assignment</strong> to get started.</p>
+    <a href="{{ url_for('add_form') }}" class="btn btn-primary">＋ Add Your First Assignment</a>
+  </div>
+{% endif %}
+
+{% endblock %}
